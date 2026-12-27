@@ -19,6 +19,8 @@ A DQN learns from target values that a second, older network supplies. The basel
 | No target network | 3,000 | 4 of 5 |
 | Q-table, for comparison | 10,000 | 5 of 5 |
 
+![Accuracy during training for five refresh settings. No target network, 10 updates, and 50 updates learn fastest. A refresh every 1,000 updates stays below 82%](../figures/target_refresh.png)
+
 The likely cause is how a win spreads through the game. Only a move that ends the game gives a reward. Each refresh passes that reward back by about one move, and the longest forced win takes 25 moves. A run with 1,000 updates between refreshes gets only about 15 refreshes.
 
 Our first comparison had concluded that the Q-table needs fewer moves than the DQN. That conclusion was wrong for a tuned DQN.
@@ -27,7 +29,7 @@ We also tried to tune the Q-table. A full-size step (`alpha=1.0`) did not reach 
 
 ## Width matters up to 32 units
 
-![Final accuracy by layer width. Accuracy rises from 66.7% with 4 units to 100% with 32 units, then stays level](../figures/width.png)
+![Final accuracy by width and by depth. Accuracy reaches 100% at 32 units and at one hidden layer](../figures/sizes.png)
 
 Networks with 4, 8, or 16 units in each layer did not play perfectly in any run. With 32 units, all five runs did. The 512-unit network has 139 times as many weights as the 32-unit network and gains nothing.
 
@@ -36,6 +38,8 @@ Networks with 4, 8, or 16 units in each layer did not play perfectly in any run.
 A linear model stays at 65.8%, because the value of your hand depends on the hands of your opponent. One hidden layer reaches perfect play in all five runs, and so do three and four layers. The single layer also reaches 95% in about half as many moves as the deeper networks.
 
 ## Architecture changes little
+
+![Moves to 95%, perfect runs, and seconds for one run, by architecture. The DQN architectures all need 20,000 to 22,500 moves, and attention takes 126 seconds](../figures/architectures.png)
 
 - **Dueling and residual networks** match the baseline within one or two positions.
 - **The attention network** treats each hand as a token. It takes about 126 seconds for each run, and two of five runs are perfect.
@@ -116,6 +120,7 @@ Run these commands from the root of the repository:
 ```bash
 python experiments/run.py
 python experiments/table.py
+python experiments/maps.py
 python experiments/plots.py
 ```
 

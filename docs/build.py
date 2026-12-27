@@ -1,6 +1,6 @@
 """Rebuild docs/index.html from docs/template.html.
 
-Trains the opponents, reads the learning curves from experiments/results.jsonl,
+Trains the opponents, reads experiments/results.jsonl and experiments/maps.json,
 and writes everything into one HTML file. Takes about four minutes on a CPU.
 
 	python docs/build.py
@@ -8,7 +8,7 @@ and writes everything into one HTML file. Takes about four minutes on a CPU.
 import json
 import sys
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 
 import numpy as np
 
@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parent / "experiments")]
 from networks import build
 from sticks import Solution, Sticks, accuracy, greedy, match, perfect_player, random_player, train_dqn, train_tabular
-from summary import load
+from summary import load, moves_to_goal
 
 SNAPSHOTS = [1000, 5000, 60_000]
 game = Sticks()
@@ -51,7 +51,13 @@ def curve(key):
     return [[step, round(mean(r[i][1] for r in runs), 3)] for i, (step, _) in enumerate(runs[0])]
 
 
+runs = load()
+big = [[f, median(moves_to_goal(r) for r in runs["game size", f"Q-table, {f} fingers"]),
+        median(moves_to_goal(r) for r in runs["tuned game size", f"DQN, {f} fingers"])] for f in (5, 7, 9, 11)]
+wide = [[w, round(mean(r["final"] for r in runs[("baseline", "DQN") if w == 128 else ("width", str(w))]), 6)]
+        for w in (4, 8, 16, 32, 64, 128, 256, 512)]
 data = dict(
+    big=big, wide=wide, maps=json.loads((HERE.parent / "experiments" / "maps.json").read_text()),
     q={name: snapshots(name) for name in opponents},
     val="".join("LDW"[v + 1] for v in sol.value),
     curves=dict(table=curve(("baseline", "Q-table")), slow=curve(("baseline", "DQN")),

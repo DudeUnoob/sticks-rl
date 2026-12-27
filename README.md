@@ -12,17 +12,33 @@ Open the link above. You can also clone the repository and open `docs/index.html
 
 Start against an agent with 1,000 or 5,000 moves of training. Perfect play ends in a draw, so you cannot beat an agent that plays perfectly.
 
+## Watch the agents learn
+
+Each square is one position in the game. An orange square is a position where the agent picks a wrong move.
+
+![Animated map of mistakes for three agents during training. The tuned DQN clears its mistakes first, then the Q-table, then the first DQN](figures/learning_map.gif)
+
+The two DQNs differ in one setting. The tuned DQN refreshes its target network every 50 updates, and the first DQN refreshes it every 250. The website has an interactive version of the map.
+
 ## What we found
 
 - **Perfect play is a draw.** The second player can force a win if five or more puts a hand out and totals do not wrap around.
-- **One setting decided the first comparison.** Our first DQN needed about twice as many moves as the Q-table. When we refreshed its target network 5 times as often, it needed fewer than half as many.
+- **One setting decided the first comparison.** Our first DQN needed about twice as many moves as the Q-table. The tuned DQN needed fewer than half as many.
 - **A small network is enough.** Two layers of 32 units reach perfect play. Two layers of 16 units do not.
 - **The DQN gains more on larger games.** When a hand is out at 11, the Q-table needs about 130,000 moves to reach 95% accuracy. A DQN needs about 10,000.
 - **The Q-table is much faster on the clock.** It trains in about 0.1 seconds. The DQN takes about 19 seconds on one CPU core.
 
-![Accuracy by number of self-play moves. The DQN with a refresh every 50 updates learns first, then the Q-table, then the DQN with a refresh every 250 updates](figures/learning_curves.png)
+![Accuracy by number of self-play moves. The tuned DQN learns first, then the Q-table, then the first DQN](figures/learning_curves.png)
+
+![Moves to 95% accuracy by game size. The Q-table rises from 20,000 to 130,000 moves, and the DQN rises from 4,000 to 10,000](figures/game_size.png)
 
 [Read about every experiment](experiments/README.md), with the results for width, depth, architecture, and game size.
+
+## The answer key
+
+The solver finds the result of every position under perfect play. Find your hands on the left and your opponent's hands along the bottom.
+
+<img src="figures/solution_map.png" width="560" alt="Map of all 196 positions with the result for the player to move: 73 wins, 102 draws, and 21 losses">
 
 ## Train the agents
 

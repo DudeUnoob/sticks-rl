@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Sticks against the machine</title>
-<meta name="claude:search" content="A playable game of Sticks, the finger-tapping game also called Chopsticks, against reinforcement learning agents. Pick a Q-table or one of four DQN opponents at three stages of training, tap hands or split fingers, and see how the agent rates each move. Bold red and yellow board with cartoon hands, plus a chart of how the agents learned.">
+<meta name="claude:search" content="A playable game of Sticks, the finger-tapping game also called Chopsticks, against reinforcement learning agents. Pick a Q-table or one of four DQN opponents at three stages of training, tap hands or split fingers, and see how the agent rates each move. Bold red and yellow board with cartoon hands, plus an animated map of every mistake during training and charts of the experiments.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
@@ -79,6 +79,31 @@ ol li{padding:7px 0;border-top:1px solid var(--line)}ol small{display:block;font
 </div></section>
 
 <style>
+#watch{--on:light-dark(#2b0f1c,#fff3dc);--off:light-dark(#fff3dc,#2b0f1c);background:var(--red);color:var(--on);padding-block:36px}
+#watch .in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px 44px;align-items:start}
+#map{display:grid;grid-template-columns:26px repeat(14,minmax(0,1fr));gap:3px;font-size:13px;line-height:1;touch-action:pan-y}
+#map i{aspect-ratio:1;border-radius:4px;display:grid;place-items:center;font-style:normal;font-weight:800;background:#2b0f1c26}
+#map i.o,#map i.W{background:#fff3dc;color:#2b0f1c}#map i.x,#map i.L{background:#2b0f1c;color:#fff3dc}
+#map i.on{outline:3px solid #fff3dc;outline-offset:1px}#map i.on.o,#map i.on.W{outline-color:#2b0f1c}
+#map span{display:grid;place-items:center;font-size:clamp(9px,1.5vw,13px)}
+#watch .pick{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#watch button{border:2px solid var(--on);background:none;padding:0 14px}#watch button[aria-pressed=true],#watch button:hover{background:var(--on);color:var(--off)}
+#watch input{width:100%;height:44px;accent-color:var(--on);margin:0}
+#tally{font-size:46px;font-weight:800;line-height:1.05}#cell{min-height:76px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;margin-top:10px}.lg b{display:inline-block;width:15px;height:15px;border-radius:4px;margin-right:7px;vertical-align:-2px}
+@media(max-width:700px){#watch .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="watch"><div class="in">
+<div><div id="map" role="img" aria-label="Map of all 196 positions. Rows are the hands of the player to move, columns are the opponent's hands."></div><p class="lg" id="lg"></p></div>
+<div><h2>Watch an agent learn</h2><p>Each square is one position. Rows are the hands of the player to move, and columns are the opponent's hands.</p>
+<div class="pick" id="who"></div>
+<p id="tally" aria-live="polite"></p><p id="when"></p>
+<input type="range" id="step" min="0" aria-label="Moves of self-play">
+<button id="run">Play</button>
+<p id="cell" style="margin-top:14px"></p></div>
+</div></section>
+
+<style>
 #learn{background:var(--sun);color:var(--dark);padding-block:36px}
 #learn .in{display:grid;grid-template-columns:1.5fr 1fr;gap:20px 44px;align-items:center}
 #learn svg{display:block;width:100%;height:300px;overflow:visible;touch-action:pan-y}#learn svg text{font:500 14px "Baloo 2",sans-serif;fill:#2b0f1c}
@@ -93,8 +118,19 @@ ol li{padding:7px 0;border-top:1px solid var(--line)}ol small{display:block;font
 <p style="margin-top:8px">The tuned DQN copies its target network 5 times as often. The Q-table is still far faster on the clock: 0.1 seconds to train, against about 19.</p></div>
 <div><p class="fig">Draw</p><p>The result when both sides play perfectly under these rules, worked out by solving all 196 positions.</p>
 <p class="fig">99%</p><p>How often the 1,000-move Q-table beats random play, while still getting 39% of tricky positions wrong. Beating random proves little.</p>
-<p class="fig">13 to 1</p><p>On a larger game where eleven is out, the Q-table needed about 130,000 moves to reach 95%. A DQN needed about 10,000.</p>
+<p class="fig">13 times</p><p>How many more moves the Q-table needed than a DQN on a larger game where eleven is out: about 130,000 against 10,000, to reach 95%.</p>
 <p style="margin-top:20px"><a href="https://github.com/DudeUnoob/sticks-rl" style="color:inherit;font-weight:800">Code and all experiments on GitHub</a></p></div>
+</div></section>
+
+<style>
+#more{padding-block:36px}#more .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px 48px}
+.b{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.b div{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.35}.b u{height:14px;border-radius:0 4px 4px 0;flex:none;text-decoration:none}
+@media(max-width:620px){#more .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="more"><div class="in">
+<div><h2>Bigger games favor the DQN</h2><p>Moves needed to reach 95% accuracy, middle of 5 runs</p><p class="lg"><span><b style="background:var(--tab)"></b>Q-table</span><span><b style="background:var(--dqn)"></b>DQN, no target network</span></p><div id="big"></div></div>
+<div><h2>A small network is enough</h2><p>Final accuracy by units in each of two layers, average of 5 runs</p><p class="lg"><span><b style="background:var(--dqn)"></b>DQN</span></p><div id="wide"></div></div>
 </div></section>
 </main>
 
@@ -190,6 +226,32 @@ C.onpointermove=e=>{const b=C.getBoundingClientRect(),n=(e.clientX-b.left-42)/(b
   $('read').textContent=`After ${t[at][0].toLocaleString('en-US')} moves: Q-table ${(t[at][1]*100).toFixed(1)}%, first DQN ${(D.curves.slow[at][1]*100).toFixed(1)}%, tuned DQN ${(D.curves.fast[at][1]*100).toFixed(1)}%`};
 C.onpointerleave=()=>{at=-1;chart();$('read').textContent='Point at the chart for exact values.'};
 const ro=new ResizeObserver(chart);ro.observe(C);
+
+// Learning map: x = mistake, o = right move, . = no wrong move exists.
+const M=D.maps,LIVE=P.slice(1),nm=p=>p.join('·'),names=[...Object.keys(M.agents),'Answer key'];let who='Tuned DQN',on=-1,timer=0;
+$('step').max=M.steps.length-1;$('step').value=3;
+$('who').innerHTML=names.map(n=>`<button data-n="${n}">${n}</button>`).join('');
+$('map').innerHTML='<span></span>'+LIVE.map(p=>`<span>${nm(p)}</span>`).join('')+LIVE.map((p,r)=>`<span>${nm(p)}</span>`+LIVE.map((q,c)=>`<i data-i="${r*14+c}"></i>`).join('')).join('');
+const sq=[...$('map').querySelectorAll('i')];
+function map(){const key=who==='Answer key',i=+$('step').value,s=key?M.value:M.agents[who][i],n=[...s].filter(c=>c==='x').length;
+  for(const b of $('who').children)b.setAttribute('aria-pressed',b.dataset.n===who);
+  sq.forEach((e,j)=>{e.className=s[j]+(j===on?' on':'');e.textContent=key&&s[j]!=='D'?s[j]:''});
+  $('tally').textContent=key?'73 wins':n===1?'1 mistake':n+' mistakes';
+  $('when').textContent=key?'102 draws and 21 losses for the player to move, with perfect play.':`${who} after ${M.steps[i].toLocaleString('en-US')} moves of self-play, out of 132 positions where a wrong move exists.`;
+  $('step').style.visibility=$('run').style.visibility=key?'hidden':'';$('step').setAttribute('aria-valuetext',M.steps[i]+' moves');
+  $('lg').innerHTML=(key?[['#fff3dc','Win'],['#2b0f1c26','Draw'],['#2b0f1c','Loss']]:[['#2b0f1c','Mistake'],['#fff3dc','Right move'],['#2b0f1c26','No wrong move exists']]).map(l=>`<span><b style="background:${l[0]}"></b>${l[1]}</span>`).join('');
+  if(on<0){$('cell').textContent='Point at a square, or tap it, for details.';return}
+  const w={W:'can force a win',D:'can hold a draw',L:'loses against perfect play'}[M.value[on]],v={x:' The agent picks a wrong move here.',o:' The agent picks a right move here.','.':' No wrong move exists here.'}[key?'':s[on]]||'';
+  $('cell').textContent=`${LIVE[on/14|0].join(' and ')} against ${LIVE[on%14].join(' and ')}: the player to move ${w}.${v}`}
+const stop=()=>{clearInterval(timer);timer=0;$('run').textContent='Play'};
+$('who').onclick=e=>{const n=e.target.dataset.n;if(n){who=n;if(n==='Answer key')stop();map()}};
+$('step').oninput=()=>{stop();map()};
+$('run').onclick=()=>{if(timer)return stop();const s=$('step');if(+s.value>=+s.max)s.value=0;map();$('run').textContent='Pause';timer=setInterval(()=>{s.value=+s.value+1;map();if(+s.value>=+s.max)stop()},420)};
+$('map').onpointermove=$('map').onclick=e=>{const j=e.target.dataset?.i;if(j!==undefined&&+j!==on){on=+j;map()}};
+map();
+const bar=(v,max,c,l)=>`<div><u style="width:calc((100% - 74px)*${v/max});background:var(--${c})"></u>${l}</div>`,k0=v=>v.toLocaleString('en-US');
+$('big').innerHTML=D.big.map(r=>`<div class="b"><span>${r[0]} is out</span><span>${bar(r[1],130000,'tab',k0(r[1]))}${bar(r[2],130000,'dqn',k0(r[2]))}</span></div>`).join('');
+$('wide').innerHTML=D.wide.map(r=>`<div class="b"><span>${r[0]} units</span>${bar(r[1],1,'dqn',(r[1]*100).toFixed(1)+'%')}</div>`).join('');
 
 const hot=self.claude?.hot;hot?.snapshot(()=>busy?null:{G,hist});
 const boot=d=>{if(d?.G){G=d.G;hist=d.hist;draw();if(G.turn&&!G.over)think()}else start()};

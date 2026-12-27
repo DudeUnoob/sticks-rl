@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sticks against the machine</title>
+<meta name="claude:search" content="A playable game of Sticks, the finger-tapping game also called Chopsticks, against reinforcement learning agents. Pick a Q-table or one of four DQN opponents at three stages of training, tap hands or split fingers, and see how the agent rates each move. Bold red and yellow board with cartoon hands, plus a chart of how the agents learned.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#f0503a,#a92f20);--sun:light-dark(#ffc933,#d99a10);--ink:light-dark(#2b0f1c,#fff3dc);--dark:#2b0f1c;--page:light-dark(#fff6e0,#22101a);--line:light-dark(#2b0f1c2e,#fff3dc38);--tab:light-dark(#1f63c4,#7db4ff);--dqn:light-dark(#d63f12,#ff8a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:500 17px/1.5 "Baloo 2","Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:34px;font-weight:800;line-height:1.05}h2{font-size:25px;font-weight:800;line-height:1.15}
+button,select{font:inherit;font-size:16px;font-weight:700;color:inherit;min-height:44px;border-radius:12px}
+button{cursor:pointer}:focus-visible{outline:4px solid #1f63c4;outline-offset:2px}
+.in{max-width:1080px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--dark);color:#fff3dc;padding-block:14px}
+header .in{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+header h1{flex:1 1 90px;align-self:center}
+label.f{display:grid;font-size:14px;line-height:1.3}
+select{background:#fff3dc;color:var(--dark);border:0;padding:0 10px}
+@media(max-width:620px){header h1{flex-basis:100%}label.f,header button{flex:1 1 auto}}
+header button{background:var(--sun);color:var(--dark);border:0;padding:0 18px}
+</style>
+<header><div class="in"><h1>Sticks</h1>
+<label class="f">Opponent<select id="agent"><option value="t">Q-table</option><option value="d">DQN</option><option value="f">DQN, tuned</option><option value="s">DQN, tiny</option><option value="a">DQN, attention</option></select></label>
+<label class="f">Its training<select id="level"><option value="0">1,000 moves</option><option value="1" selected>5,000 moves</option><option value="2">60,000 moves</option></select></label>
+<label class="f">First move<select id="first"><option value="0">You</option><option value="1">Agent</option></select></label>
+<button id="new">New game</button></div></header>
+
+<style>
+.side{color:var(--dark);overflow:hidden}.side.a{background:var(--red)}.side.y{background:var(--sun)}
+.side .in{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,6vw,90px);max-width:640px;position:relative}
+.hand{background:none;border:0;padding:0;height:clamp(170px,27vh,220px);display:grid;justify-items:center;position:relative;border-radius:0;transition:transform .22s}
+.a .hand{align-items:start}.y .hand{align-items:end}
+.hand svg{height:100%;width:auto;display:block;transition:transform .22s}.a .hand svg{transform:rotate(180deg)}
+.hand b{position:absolute;font-size:30px;font-weight:800;line-height:1}
+.a .hand b{top:5px}.y .hand b{bottom:5px}
+.hand.out{opacity:.5}.hand:disabled{cursor:default;color:inherit}
+.hand.can:hover svg{filter:brightness(1.06)}
+.y .hand.sel svg{transform:translateY(-4px) rotate(-3deg)}
+.hand.can::after{content:"";position:absolute;inset:8px 6px;border:3px dashed var(--dark);border-radius:22px;opacity:.55;pointer-events:none}
+.hand.sel::after{border-style:solid;opacity:1}
+.y .hand.tap{transform:translateY(-46px)}.a .hand.tap{transform:translateY(46px)}
+.hand.hit{animation:hit .4s}@keyframes hit{30%{transform:scale(.92) rotate(-3deg)}65%{transform:scale(1.05) rotate(2deg)}}
+#mid{background:var(--dark);color:#fff3dc;padding-block:10px}
+#mid .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;min-height:64px}
+#status{font-size:20px;font-weight:700;line-height:1.25;flex:1 1 230px}
+#splits{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+#mid button{background:none;border:2px solid #fff3dc;padding:0 14px}#mid button:hover:enabled{background:#fff3dc;color:var(--dark)}
+#mid button:disabled{opacity:.4;cursor:default}
+</style>
+<main>
+<section class="side a" aria-label="Agent's hands"><div class="in" id="A"></div></section>
+<section id="mid"><div class="in"><p id="status" aria-live="polite"></p><div id="splits"></div><button id="undo">Undo</button></div></section>
+<section class="side y" aria-label="Your hands"><div class="in" id="Y"></div></section>
+
+<style>
+.under{padding-block:32px}.under .in{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px}
+.under p{margin-top:4px}
+ol{margin:10px 0 0;padding:0;list-style:none;max-height:300px;overflow:auto}
+ol li{padding:7px 0;border-top:1px solid var(--line)}ol small{display:block;font-size:15px;font-weight:700;color:var(--dqn)}
+.r{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 48px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.r i{height:14px;position:relative;background:linear-gradient(var(--ink),var(--ink)) center/2px 100% no-repeat}
+.r i s{position:absolute;inset-block:0;border-radius:3px}.r span{text-align:right;font-variant-numeric:tabular-nums}
+#show{display:flex;gap:10px;align-items:center;min-height:44px}#show input{width:22px;height:22px;accent-color:#1f63c4}
+@media(max-width:620px){.under .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="under"><div class="in">
+<div><h2>How to play</h2>
+<p>Pick one of your hands, then tap one of theirs: it gains your finger count. Exactly five is out, and totals above five wrap around, so 4 + 3 becomes 2. You can split fingers between your own hands instead of tapping. Knock out both hands to win.</p>
+<h2 style="margin-top:24px">This game</h2><ol id="log"></ol></div>
+<div><h2>What the agent thinks of your moves</h2>
+<label id="show"><input type="checkbox" id="hints">Show its ratings</label>
+<div id="rate"></div></div>
+</div></section>
+
+<style>
+#learn{background:var(--sun);color:var(--dark);padding-block:36px}
+#learn .in{display:grid;grid-template-columns:1.5fr 1fr;gap:20px 44px;align-items:center}
+#learn svg{display:block;width:100%;height:300px;overflow:visible;touch-action:pan-y}#learn svg text{font:500 14px "Baloo 2",sans-serif;fill:#2b0f1c}
+#read{min-height:26px;font-size:15px}
+.fig{font-size:46px;font-weight:800;line-height:1;margin-top:16px}
+@media(max-width:700px){#learn .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="learn"><div class="in">
+<div><h2>A tuned DQN learns from the fewest moves</h2>
+<p>Share of tricky positions (where a wrong move exists) played correctly, average of 5 training runs</p>
+<svg id="chart" role="img" aria-label="Learning curves: the tuned DQN reaches 95% accuracy after about 4,000 moves, the Q-table after about 10,000, and the first DQN after about 20,000"></svg><p id="read">Point at the chart for exact values.</p>
+<p style="margin-top:8px">The tuned DQN copies its target network 5 times as often. The Q-table is still far faster on the clock: 0.1 seconds to train, against about 19.</p></div>
+<div><p class="fig">Draw</p><p>The result when both sides play perfectly under these rules, worked out by solving all 196 positions.</p>
+<p class="fig">99%</p><p>How often the 1,000-move Q-table beats random play, while still getting 39% of tricky positions wrong. Beating random proves little.</p>
+<p class="fig">13 to 1</p><p>On a larger game where eleven is out, the Q-table needed about 130,000 moves to reach 95%. A DQN needed about 10,000.</p>
+<p style="margin-top:20px"><a href="https://github.com/DudeUnoob/sticks-rl" style="color:inherit;font-weight:800">Code and all experiments on GitHub</a></p></div>
+</div></section>
+</main>
+
+<script>{
+const D=/*DATA*/;
+const $=i=>document.getElementById(i),P=[];for(let h=0;h<5;h++)for(let l=0;l<=h;l++)P.push([h,l]);
+const srt=p=>p[0]>=p[1]?[p[0],p[1]]:[p[1],p[0]],pid=p=>{const[h,l]=srt(p);return h*(h+1)/2+l},enc=(m,o)=>pid(m)*15+pid(o);
+// Same action numbering as sticks.py: 0-3 taps (high/low onto high/low), 4-7 split to high = a-3.
+function apply(m,o,a){
+  if(a<4){const i=a>>1,j=a%2;if(!m[i]||!o[j]||(i&&m[0]===m[1])||(j&&o[0]===o[1]))return null;const n=[...o];n[j]=(n[j]+m[i])%5;return[m,srt(n)]}
+  const h=a-3,l=m[0]+m[1]-h;return l<0||l>h||(h===m[0]&&l===m[1])?null:[[h,l],o]}
+const NEXT=[],IDX=[];let k=0;
+for(let s=0;s<225;s++){const m=P[s/15|0],o=P[s%15];NEXT.push([]);IDX.push([]);if(!m[0]||!o[0])continue;
+  for(let a=0;a<8;a++){const r=apply(m,o,a);if(r){NEXT[s][a]=enc(r[1],r[0]);IDX[s][a]=k++}}}
+const acts=s=>Object.keys(NEXT[s]).map(Number),isWin=(s,a)=>NEXT[s][a]<15;
+const table=()=>D.q[$('agent').value][+$('level').value].q,Q=(s,a)=>table()[IDX[s][a]];
+const choose=s=>acts(s).reduce((b,a)=>Q(s,a)>Q(s,b)?a:b);
+self.sticks={NEXT,isWin,choose};
+
+const fresh=()=>({you:[1,1],ai:[1,1],turn:+$('first').value,over:'',log:[],seen:{}});
+let G,hist=[],sel=-1,busy=0,gen=0;
+const copy=g=>JSON.parse(JSON.stringify(g)),me=()=>enc(G.you,G.ai),it=()=>enc(G.ai,G.you);
+const col=['#fff0d2','#dbe7f5'];
+function hand(n,ai){const X=[26,56,86,116],f=col[ai],c=ai?'#a9bdd6':'#f0cf95';let s='';
+  for(let i=0;i<4;i++){const up=i<n,t=up?[34,16,24,44][i]:104;
+    s+=`<rect x="${X[i]}" y="${t}" width="28" height="${150-t}" rx="14" fill="${f}" stroke="#2b0f1c" stroke-width="5"/>`+(up?`<path d="M${X[i]+8} ${t+17}v-3a6 6 0 0 1 12 0v3z" fill="${c}"/>`:'')}
+  return `<svg viewBox="0 0 170 260" aria-hidden="true"><path d="M52 200h72v80H52z" fill="${ai?'#2b0f1c':'#1f63c4'}" stroke="#2b0f1c" stroke-width="5"/>${s}<path d="M23 132q0-10 10-10h104q10 0 10 10v42q0 42-42 42H69q-46 0-46-44z" fill="${f}"/><path d="M23 130v42q0 44 46 44h36q42 0 42-42v-44" fill="none" stroke="#2b0f1c" stroke-width="5" stroke-linecap="round"/><path d="M137 214q-14 4-32 0H69q-30-2-40-24 50 14 116-18v2q0 28-20 40z" fill="${c}"/><path d="M23 150q-14 14 2 28 14 11 40 6l26-7q12-4 9-14t-16-7l-28 5" fill="${f}" stroke="#2b0f1c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
+const mine=()=>G.turn===0&&!G.over&&!busy;
+function draw(){
+  const can=mine();
+  for(const[id,h,ai]of[['A',G.ai,1],['Y',G.you,0]]){const other=ai?G.ai:G.you;
+    if($(id).children.length<2)$(id).innerHTML='<button class="hand"></button><button class="hand"></button>';
+    [...$(id).children].forEach((b,i)=>{const live=other[i]>0,ok=can&&live&&(ai?sel>=0:1);
+      b.className='hand'+(live?'':' out')+(ok?' can':'')+(!ai&&sel===i?' sel':'');b.disabled=!ok;
+      b.innerHTML=hand(h[i],ai)+`<b style="color:#fff3dc">${live?h[i]:'out'}</b>`;
+      b.setAttribute('aria-label',`${ai?"Agent's":'Your'} ${i?'right':'left'} hand, ${h[i]||'out'}`);if(!ai)b.setAttribute('aria-pressed',sel===i)})}
+  const w={you:'You win! Both of its hands are out.',ai:'The agent wins this one.',draw:'Draw: the same position came up three times.'};
+  $('status').textContent=G.over?w[G.over]:busy||G.turn?'Agent is thinking…':sel<0?'Your turn: pick a hand, or split.':`Now tap one of its hands with your ${G.you[sel]}.`;
+  const sp=can?acts(me()).filter(a=>a>3):[],t=G.you[0]+G.you[1];
+  $('splits').innerHTML=sp.length?'Split to '+sp.map(a=>`<button data-a="${a}">${a-3} and ${t-a+3}</button>`).join(''):'';
+  $('undo').disabled=!hist.length||!!busy;
+  $('log').innerHTML=G.log.length?G.log.map(l=>`<li>${l[0]}${l[1]?`<small>${l[1]}</small>`:''}</li>`).reverse().join(''):'<li>No moves yet.</li>';
+  rate()}
+function words(m,o,a){const t=m[0]+m[1];return a<4?`${m[a>>1]} taps ${o[a%2]}`:`Split to ${a-3} and ${t-a+3}`}
+function rate(){
+  if(!$('hints').checked){$('rate').innerHTML='<p>Off by default, because it gives the game away. Ratings run from −1 (you lose at once) to +1 (you win at once). A barely trained agent is often wrong.</p>';return}
+  if(!mine()){$('rate').innerHTML='<p>Ratings appear on your turn.</p>';return}
+  const s=me(),m=srt(G.you),o=srt(G.ai);
+  $('rate').innerHTML=acts(s).sort((a,b)=>Q(s,b)-Q(s,a)).map(a=>{const q=Math.max(-1,Math.min(1,Q(s,a))),w=Math.abs(q)*50;
+    return `<div class="r">${words(m,o,a)}<i><s style="width:${w}%;${q<0?'right':'left'}:50%;background:var(--${q<0?'dqn':'tab'})"></s></i><span>${(Math.abs(q)<.005?0:q).toFixed(2).replace('-','−')}</span></div>`}).join('')}
+// Grade a move against the exact solution.
+function grade(s,a){const v=x=>'LDW'.indexOf(x)-1,was=v(D.val[s]),now=isWin(s,a)?1:-v(D.val[NEXT[s][a]]),n=['lost position','drawn position','winning position'];
+  return now<was?`Mistake: a ${n[was+1]} became a ${n[now+1]}`:''}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// who: 0 you, 1 agent. from/to are screen hands for a tap; set is the new pair for a split.
+async function move(who,a,from,to,set){
+  const my=gen,s=who?it():me(),M=who?G.ai:G.you,O=who?G.you:G.ai,name=who?'Agent':'You';
+  busy=1;sel=-1;const note=grade(s,a);let text;
+  if(set){text=`${name} split ${M[0]}, ${M[1]} into ${set[0]}, ${set[1]}`;M[0]=set[0];M[1]=set[1]}
+  else{const n=(O[to]+M[from])%5;text=`${name} tapped ${O[to]} with ${M[from]}: ${n?`now ${n}`:'out'}`;draw();
+    $(who?'A':'Y').children[from].classList.add('tap');await wait(240);if(my!==gen)return;O[to]=n;}
+  G.log.push([text,note]);G.turn=1-who;
+  if(!O[0]&&!O[1])G.over=who?'ai':'you';
+  else{const key=G.turn+':'+(G.turn?it():me());G.seen[key]=(G.seen[key]||0)+1;if(G.seen[key]>=3)G.over='draw'}
+  busy=0;draw();if(!set)$(who?'Y':'A').children[to].classList.add('hit');
+  if(!G.over&&G.turn)think()}
+async function think(){const my=gen;busy=1;draw();await wait(850);if(my!==gen)return;
+  const s=it(),a=choose(s),m=srt(G.ai),o=srt(G.you);
+  if(a<4)return move(1,a,G.ai.indexOf(m[a>>1]),G.you.indexOf(o[a%2]));
+  const h=a-3,l=m[0]+m[1]-h,cost=p=>Math.abs(p[0]-G.ai[0]);move(1,a,0,0,cost([h,l])<=cost([l,h])?[h,l]:[l,h])}
+function start(){gen++;busy=0;sel=-1;hist=[];G=fresh();draw();if(G.turn)think()}
+$('Y').onclick=e=>{const b=e.target.closest('.hand');if(!b||!mine())return;const i=[...$('Y').children].indexOf(b);sel=sel===i?-1:i;draw();$('Y').children[i].focus()};
+$('A').onclick=e=>{const b=e.target.closest('.hand');if(!b||!mine()||sel<0)return;const j=[...$('A').children].indexOf(b);
+  const m=srt(G.you),o=srt(G.ai),a=m.indexOf(G.you[sel])*2+o.indexOf(G.ai[j]);hist.push(copy(G));move(0,a,sel,j)};
+$('splits').onclick=e=>{const a=+e.target.dataset?.a;if(!a||!mine())return;const h=a-3,l=G.you[0]+G.you[1]-h;hist.push(copy(G));
+  move(0,a,0,0,Math.abs(h-G.you[0])<=Math.abs(l-G.you[0])?[h,l]:[l,h])};
+$('undo').onclick=()=>{if(!hist.length||busy)return;gen++;G=hist.pop();sel=-1;draw()};
+$('new').onclick=start;$('hints').onchange=()=>{rate();save()};
+for(const i of['agent','level','first'])$(i).onchange=()=>{save();start()};
+const save=()=>{try{localStorage.sticks=JSON.stringify([$('agent').value,$('level').value,$('first').value,$('hints').checked])}catch{}};
+try{const v=JSON.parse(localStorage.sticks);$('agent').value=v[0];$('level').value=v[1];$('first').value=v[2];$('hints').checked=v[3]}catch{}
+
+const C=$('chart');let at=-1;
+function chart(){const W=C.clientWidth,H=300,x=n=>42+n/6e4*(W-54),y=v=>26+(1-v)/.7*(H-74),c={table:'#174f9e',slow:'#7d6420',fast:'#c22f08'};if(!W)return;let s='';
+  for(const v of[.4,.6,.8,1])s+=`<path d="M42 ${y(v)}H${W-12}" stroke="#2b0f1c30"/><text x="36" y="${y(v)+5}" text-anchor="end">${v*100}%</text>`;
+  for(const n of[0,2e4,4e4,6e4])s+=`<text x="${x(n)}" y="${H-22}" text-anchor="${n===6e4?'end':'middle'}">${n/1e3+(n?'k':'')}</text>`;
+  s+=`<text x="${(W+30)/2}" y="${H-2}" text-anchor="middle">Moves of self-play</text>`;
+  for(const[n,r]of Object.entries(D.curves))s+=`<path d="M${r.map(p=>x(p[0])+' '+y(p[1])).join('L')}" fill="none" stroke="${c[n]}" stroke-width="3.5" stroke-linejoin="round"/>`;
+  for(const[n,v,l]of[['fast',.82,'Tuned DQN'],['table',.74,'Q-table'],['slow',.66,'First DQN']])s+=`<path d="M${x(27000)} ${y(v)-5}h26" stroke="${c[n]}" stroke-width="4"/><text x="${x(27000)+34}" y="${y(v)}" style="font-weight:800">${l}</text>`;
+  if(at>=0)for(const[n,r]of Object.entries(D.curves))s+=(n==='table'?`<path d="M${x(r[at][0])} 14V${H-48}" stroke="#2b0f1c" stroke-dasharray="4 4"/>`:'')+`<circle cx="${x(r[at][0])}" cy="${y(r[at][1])}" r="5" fill="${c[n]}" stroke="#ffc933" stroke-width="2"/>`;
+  C.innerHTML=s}
+C.onpointermove=e=>{const b=C.getBoundingClientRect(),n=(e.clientX-b.left-42)/(b.width-54)*6e4,t=D.curves.table;at=t.reduce((m,p,i)=>Math.abs(p[0]-n)<Math.abs(t[m][0]-n)?i:m,0);chart();
+  $('read').textContent=`After ${t[at][0].toLocaleString('en-US')} moves: Q-table ${(t[at][1]*100).toFixed(1)}%, first DQN ${(D.curves.slow[at][1]*100).toFixed(1)}%, tuned DQN ${(D.curves.fast[at][1]*100).toFixed(1)}%`};
+C.onpointerleave=()=>{at=-1;chart();$('read').textContent='Point at the chart for exact values.'};
+const ro=new ResizeObserver(chart);ro.observe(C);
+
+const hot=self.claude?.hot;hot?.snapshot(()=>busy?null:{G,hist});
+const boot=d=>{if(d?.G){G=d.G;hist=d.hist;draw();if(G.turn&&!G.over)think()}else start()};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}</script></body></html>

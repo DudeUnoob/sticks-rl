@@ -32,6 +32,8 @@ The two DQNs differ in one setting. The tuned DQN refreshes its target network e
 
 ![Moves to 95% accuracy by game size. The Q-table rises from 20,000 to 130,000 moves, and the DQN rises from 4,000 to 10,000](figures/game_size.png)
 
+The runs in the second chart are longer and explore for longer. Their counts for the five-finger game are higher than in the first chart.
+
 [Read about every experiment](experiments/README.md), with the results for width, depth, architecture, and game size.
 
 ## The answer key

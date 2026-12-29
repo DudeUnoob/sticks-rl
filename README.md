@@ -25,7 +25,7 @@ The two DQNs differ in one setting. The tuned DQN refreshes its target network e
 - **Perfect play is a draw.** The second player can force a win if five or more puts a hand out and totals do not wrap around.
 - **One setting decided the first comparison.** Our first DQN needed about twice as many moves as the Q-table. The tuned DQN needed fewer than half as many.
 - **A small network is enough.** Two layers of 32 units reach perfect play. Two layers of 16 units do not.
-- **The DQN gains more on larger games.** When a hand is out at 11, the Q-table needs about 130,000 moves to reach 95% accuracy. A DQN needs about 10,000.
+- **The DQN gains more on larger games.** When a hand is out at 11, the Q-table needs about 130,000 moves to reach 95% accuracy. A DQN needs about 10,000. With 2 million moves, the Q-table plays that game perfectly.
 - **The Q-table is much faster on the clock.** It trains in about 0.1 seconds. The DQN takes about 19 seconds on one CPU core.
 
 ![Accuracy by number of self-play moves. The tuned DQN learns first, then the Q-table, then the first DQN](figures/learning_curves.png)

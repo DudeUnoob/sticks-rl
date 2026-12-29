@@ -52,13 +52,36 @@ A linear model stays at 65.8%, because the value of your hand depends on the han
 
 These runs last 200,000 moves. The Q-table must visit each position itself. The DQN shares what it learns between similar positions, so it needs far fewer moves on the larger games.
 
-Neither agent plays the 11-finger game perfectly after 200,000 moves. The Q-table ends at 99.1% and the DQN at 98.8%. The DQN is therefore faster to a good level, not better at the end.
+Neither agent plays the 11-finger game perfectly after 200,000 moves. The Q-table ends at 99.1% and the DQN at 98.8%. With 600,000 moves, two of five Q-tables are perfect and the other three make one mistake each. With 2 million moves, all five Q-tables are perfect. The DQN does not improve: four runs of 600,000 moves average 98.1%. The DQN is faster to a good level, but the Q-table is better at the end.
+
+## Self-play teaches more than a random opponent
+
+We trained a second Q-table that only played against random moves. Both tables made 60,000 moves of their own.
+
+| Trained against | Accuracy | Wins against random play | Losses against perfect play |
+| --- | ---: | ---: | ---: |
+| Itself | 100% | 100% | 0% |
+| A random player | 76.4% | 99.7% to 100% | 83% to 100% |
+
+The second Q-table learned to beat a player that does not punish mistakes.
+
+## Agents do not transfer between house rules
+
+We trained agents under one overflow rule and graded the same moves under the other. Each number is the mean accuracy of five runs.
+
+| Agent | Trained with wrap-around | Graded without it |
+| --- | ---: | ---: |
+| Q-table | 100% | 86.0% |
+| Tuned DQN | 100% | 79.1% |
+
+Neither agent can see which rule applies. The DQN loses more accuracy than the Q-table.
 
 ## Limits
 
 - Five seeds show large differences, not small ones. Do not rank two settings that differ by one or two positions.
 - Exploration falls over the first 60% of a run, so the 200,000-move runs learn on a slower schedule. Compare moves only between runs of the same length.
 - Checkpoints are 2,500 moves apart after 10,000 moves, and 10,000 apart in the longer runs. "Moves to 95%" is no more exact than that.
+- The DQN in the 600,000-move runs has no target network, and we did not tune it for longer runs.
 - The seconds come from a two-core machine that trained two agents at once.
 
 ## All results
@@ -120,6 +143,7 @@ Run these commands from the root of the repository:
 ```bash
 python experiments/run.py
 python experiments/table.py
+python experiments/extras.py
 python experiments/maps.py
 python experiments/plots.py
 ```
